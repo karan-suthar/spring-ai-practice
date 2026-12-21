@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: Spring-Ai-Practice
+  ai:
+    openai:
+      chat:
+        model: nvidia/nemotron-3.5-super-vl:free
+      api-key: *******
+      base-url: https://openrouter.ai/api/v1
