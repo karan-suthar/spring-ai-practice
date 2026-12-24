@@ -7,12 +7,13 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Service
-public class SummarizeService {
+public class ChatService {
 
 //    private static final String SYSTEM_PROMPT = """
 //            You are a support assistant to answer for food order related queries.
@@ -36,24 +37,31 @@ public class SummarizeService {
 
     private final List<Message> history = new ArrayList<>();
 
-    public SummarizeService(ChatClient.Builder builder,
-                            CalculationTool calculationTool, CurrencyExchangeTool currencyExchangeTool) {
+    public ChatService(ChatClient.Builder builder,
+                       CalculationTool calculationTool, CurrencyExchangeTool currencyExchangeTool) {
         this.chatClient = builder.build();
         this.calculationTool = calculationTool;
         this.currencyExchangeTool = currencyExchangeTool;
     }
 
-    public String summarize(String message) {
+    public Flux<String> chat(String message) {
         history.add(new UserMessage(message));
 
-        String output = chatClient.prompt()
+        StringBuilder buffer = new StringBuilder();
+
+        Flux<String> output = chatClient.prompt()
                 .system(SYSTEM_PROMPT)
                 .tools(calculationTool, currencyExchangeTool)
                 .messages(history)
-                .call()
-                .content();
+                .user(message)
+                .stream()
+                .content()
+                .doOnNext(buffer::append)
+                .doOnComplete(() -> {
+                    history.add(new SystemMessage(buffer.toString()));
+                });
 
-        history.add(new SystemMessage(output));
+
         return output;
     }
 }
